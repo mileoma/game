@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Schlag den Mike – Weihnachtsedition</title>
+<meta name="claude:search" content="Eine Show-App für ein Weihnachts-Duell zwischen zwei Personen im Stil von Schlag den Henssler: Übersicht mit fünf Runden und Gesamtstand, dazu ein Plätzchen-Stapel-Spiel, eine Songtext-Übersetzer-Stille-Post mit Spracheingabe, ein Preise-Schätzen-Spiel und ein Börsen-Quiz und ein Familien-Duell als Finale. Dunkelblauer Winterhimmel mit Schneefall.">
+<style>
+:root{--bg1:#0b1d3a;--bg2:#17406b;--red:#d7263d;--green:#1f8a4c;--gold:#f6c453;--ink:#fff}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:linear-gradient(180deg,var(--bg1),var(--bg2));color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;touch-action:manipulation}
+#app{position:relative;max-width:480px;height:100%;margin:0 auto}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.screen{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:14px;background:rgba(8,20,42,.78);backdrop-filter:blur(3px)}
+.screen.on{display:flex}
+#s-g{justify-content:flex-start;overflow-y:auto;padding:22px 18px}
+.wrap{width:100%;max-width:400px;margin:auto;display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center}
+h1{margin:0;font-size:34px;line-height:1.1;text-shadow:0 2px 0 rgba(0,0,0,.3)}
+h2{margin:0;font-size:24px;line-height:1.2}
+p{margin:0;opacity:.92;max-width:340px;line-height:1.35}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;text-align:left;width:100%;max-width:380px}
+input,select,textarea{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:2px solid #ffffff55;background:#ffffff18;color:#fff;width:100%}
+textarea{resize:vertical}
+::placeholder{color:#ffffff88}
+button{font:inherit;font-weight:700;font-size:19px;padding:14px 28px;border:0;border-radius:14px;background:var(--red);color:#fff;box-shadow:0 5px 0 #8f1626;cursor:pointer}
+button:active{transform:translateY(3px);box-shadow:0 2px 0 #8f1626}
+button.g{background:var(--green);box-shadow:0 5px 0 #145c33}
+button.sm{font-size:14px;padding:8px 14px;box-shadow:0 3px 0 #8f1626}
+button.sm.g{box-shadow:0 3px 0 #145c33}
+button.ghost{background:transparent;border:2px solid #ffffff55;box-shadow:none}
+button.opt{width:100%;background:#ffffff22;box-shadow:0 4px 0 #0007;text-align:left;font-size:16px;padding:12px 14px}
+.big{font-size:64px;font-weight:800;color:var(--gold);line-height:1}
+.hud{position:absolute;top:10px;left:0;right:0;display:flex;justify-content:space-between;padding:0 16px;pointer-events:none;font-weight:700;text-shadow:0 2px 0 rgba(0,0,0,.4)}
+.hud .s{font-size:44px;color:var(--gold);line-height:1}
+.tag{font-size:13px;opacity:.85;font-weight:400}
+table{border-collapse:collapse;width:100%;max-width:320px;font-size:16px}
+td,th{padding:6px 8px;border-bottom:1px solid #ffffff33}
+.win{color:var(--gold);font-weight:800;font-size:20px}
+.bad{color:#ff9a9a;font-weight:800;font-size:20px}
+.tip{position:absolute;bottom:14px;left:0;right:0;text-align:center;font-size:13px;opacity:.7;pointer-events:none}
+.sb{display:flex;justify-content:space-between;align-items:center;width:100%;gap:8px;font-weight:700}
+.sb div{display:flex;flex-direction:column;flex:1;line-height:1.1}
+.sb b{font-size:40px;color:var(--gold)}
+.sb .colon{flex:0;font-size:30px;opacity:.6}
+.row{display:flex;align-items:center;gap:10px;width:100%;background:#ffffff14;border-radius:12px;padding:10px;text-align:left}
+.rn{font-size:26px;font-weight:800;color:var(--gold);width:28px;text-align:center}
+.rt{flex:1;display:flex;flex-direction:column;gap:2px}
+.rb{display:flex;gap:6px}
+.pill{background:#ffffff22;border-radius:999px;padding:4px 12px;font-size:13px}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="c"></canvas>
+  <div class="hud" id="hud" style="display:none">
+    <div><div class="tag" id="who">Mike</div><div class="s" id="score">0</div></div>
+    <div style="text-align:right"><div class="tag">Perfekt</div><div class="s" id="perf" style="font-size:28px">0</div></div>
+  </div>
+  <div class="tip" id="tip" style="display:none">Tippen oder Leertaste: Plätzchen fallen lassen</div>
+
+  <div class="screen on" id="s-setup">
+    <div style="font-size:54px">🎄🏆</div>
+    <h1>Schlag den Mike</h1>
+    <p>Weihnachtsedition. Fünf Runden, ein Gewinner. Wer die letzte Runde holt, kassiert die meisten Punkte.</p>
+    <label>Spieler 1<input id="n1" value="Mike" maxlength="14"></label>
+    <label>Spieler 2<input id="n2" value="Herausforderin" maxlength="14"></label>
+    <button id="start">Show starten</button>
+  </div>
+
+  <div class="screen" id="s-ready">
+    <div class="tag" id="r-round"></div>
+    <h2 id="r-name"></h2>
+    <p id="r-info"></p>
+    <button class="g" id="go">Bereit</button>
+  </div>
+
+  <div class="screen" id="s-after">
+    <div class="tag" id="a-name"></div>
+    <div class="big" id="a-score"></div>
+    <p id="a-msg"></p>
+    <button id="next">Weiter</button>
+  </div>
+
+  <div class="screen" id="s-final">
+    <div style="font-size:48px">🏆</div>
+    <h2 id="f-title"></h2>
+    <table id="f-table"></table>
+    <button id="again">Zur Übersicht</button>
+  </div>
+
+  <div class="screen" id="s-g"></div>
+</div>
+
+<script>
+(function(){
+"use strict";
+var $=function(i){return document.getElementById(i)};
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+function splitLines(t){return String(t).split("\n").map(function(s){return s.trim()}).filter(Boolean)}
+var KEYS={ta1:"sdm-songs",ta3:"sdm-preis",ta4:"sdm-kurs",ta5:"sdm-fam"};
+function val(id,def){var e=$(id);if(e)return e.value;try{var v=localStorage.getItem(KEYS[id]);if(v!==null)return v;}catch(x){}return def;}
+function parseNum(s){s=String(s).replace(/[€\s]/g,"");if(s.indexOf(",")>-1)s=s.replace(/\./g,"").replace(",",".");return parseFloat(s)}
+function fmt(v){try{return new Intl.NumberFormat("de-DE",{style:"currency",currency:"EUR",maximumFractionDigits:2}).format(v)}catch(e){return v+" €"}}
+function parseItems(text){return text.split("\n").map(function(l){var k=l.lastIndexOf("|");if(k<0)return null;var n=l.slice(0,k).trim(),p=parseNum(l.slice(k+1));return(n&&isFinite(p)&&p>0)?{n:n,p:p}:null}).filter(Boolean)}
+
+/* ---------- Screens ---------- */
+var SCREENS=["s-setup","s-ready","s-after","s-final","s-g"];
+function show(id){SCREENS.forEach(function(s){$(s).classList.toggle("on",s===id)});var p=id===null;$("hud").style.display=p?"flex":"none";$("tip").style.display=p?"block":"none";}
+function render(html){var g=$("s-g");g.innerHTML='<div class="wrap">'+html+'</div>';show("s-g");g.scrollTop=0;}
+function sb(a,b){return '<div class="sb"><div>'+esc(G.names[0])+'<b>'+a+'</b></div><div class="colon">:</div><div>'+esc(G.names[1])+'<b>'+b+'</b></div></div>';}
+
+/* ---------- Show-Zustand ---------- */
+var RD=[{t:"Plätzchen-Turm",app:1},{t:"Songtext-Stille-Post",app:1},{t:"Der Preis ist heiß",app:1},{t:"Börsen-Duell",app:1},{t:"Finale: Familien-Duell",app:1}];
+var G={names:["Mike","Herausforderin"],w:[null,null,null,null,null]};
+function score(){var s=[0,0];G.w.forEach(function(w,i){if(w===0)s[0]+=i+1;else if(w===1)s[1]+=i+1});return s}
+var A={};
+function hub(){
+  var s=score(),done=G.w.every(function(w){return w!==null});
+  var h='<h2>Schlag den Mike<br><span class="tag">Weihnachtsedition</span></h2>'+sb(s[0],s[1]);
+  if(done){h+='<p class="win">'+(s[0]===s[1]?"Gleichstand über alles!":esc(G.names[s[0]>s[1]?0:1])+" gewinnt die Show! 🏆")+'</p>';}
+  RD.forEach(function(r,i){
+    var w=G.w[i],st=w===null?"offen":w===-1?"Unentschieden":"Sieger: "+esc(G.names[w]);
+    h+='<div class="row"><div class="rn">'+(i+1)+'</div><div class="rt"><b>'+esc(r.t)+'</b><span class="tag">'+(i+1)+(i?" Punkte":" Punkt")+' · '+st+'</span></div><div class="rb">'+(r.app?'<button class="sm g" data-act="start" data-arg="'+i+'">Start</button>'+(i?'<button class="sm ghost" data-act="cfg" data-arg="'+i+'" title="Einstellungen">⚙</button>':""):"")+'<button class="sm ghost" data-act="win" data-arg="'+i+'">Sieger</button></div></div>';
+  });
+  h+='<button class="sm ghost" data-act="reset">Neu starten</button>';
+  render(h);
+}
+A.hub=hub;
+A.start=function(i){i=+i;if(i===0)turmStart();else if(i===1)A.r2Go();else if(i===2)A.preisGo();else if(i===3)A.boerseGo();else if(i===4)A.famGo();};
+A.cfg=function(i){i=+i;if(i===1)r2Cfg();else if(i===2)preisCfg();else if(i===3)boerseCfg();else if(i===4)famCfg();};
+A.win=function(i){i=+i;render('<h2>Runde '+(i+1)+': '+esc(RD[i].t)+'</h2><p>Wer hat gewonnen?</p><button data-act="set" data-arg="'+i+',0">'+esc(G.names[0])+'</button><button data-act="set" data-arg="'+i+',1">'+esc(G.names[1])+'</button><button class="ghost" data-act="set" data-arg="'+i+',-1">Unentschieden</button><button class="sm ghost" data-act="hub">Zurück</button>');};
+A.set=function(a){var p=a.split(",");G.w[+p[0]]=+p[1];hub();};
+A.reset=function(){G.w=[null,null,null,null,null];hub();};
+$("s-g").addEventListener("click",function(e){var b=e.target.closest("[data-act]");if(b&&A[b.dataset.act])A[b.dataset.act](b.dataset.arg);});
+$("start").onclick=function(){G.names=[($("n1").value||"Spieler 1").trim()||"Spieler 1",($("n2").value||"Spieler 2").trim()||"Spieler 2"];hub();};
+function endScreen(ri,pts,extra,title){
+  var h='<h2>'+esc(title)+'<br><span class="tag">Ergebnis</span></h2>'+sb(pts[0],pts[1]);
+  if(pts[0]!==pts[1]){var w=pts[0]>pts[1]?0:1;h+='<p class="win">'+esc(G.names[w])+' gewinnt die Runde!</p><button class="g" data-act="set" data-arg="'+ri+','+w+'">Sieger übernehmen (+'+(ri+1)+')</button>';}
+  else{h+='<p class="win">Gleichstand!</p>'+(extra||"")+'<button data-act="set" data-arg="'+ri+',-1">Unentschieden eintragen</button><button class="ghost" data-act="win" data-arg="'+ri+'">Sieger manuell wählen</button>';}
+  render(h);
+}
+
+/* ---------- Runde 1: Plätzchen-Turm ---------- */
+var W=360,H=560,BH=26,GROUND=H-70;
+var cv=$("c"),ctx=cv.getContext("2d");
+function fit(){var r=cv.getBoundingClientRect(),d=Math.min(window.devicePixelRatio||1,2);cv.width=r.width*d;cv.height=r.height*d;}
+window.addEventListener("resize",fit);fit();
+var COLORS=[["#c98a4b","#a8692f"],["#d7263d","#9b1427"],["#2e9e5b","#1b6b3a"],["#f1e6d0","#cdb98f"]];
+var players=[],attempts=2,round=0,cur=0,state="idle",turmW=0;
+var blocks,mover,pieces,cam,camT,level,perfects,flakes=[],stars=[],last=0,shake=0;
+for(var i=0;i<70;i++)flakes.push({x:Math.random()*W,y:Math.random()*H,r:1+Math.random()*2.5,v:15+Math.random()*30,d:Math.random()*6});
+for(var j=0;j<40;j++)stars.push({x:Math.random()*W,y:Math.random()*H*.7,r:Math.random()*1.4+.3});
+
+function turmStart(){players=[{name:G.names[0],scores:[]},{name:G.names[1],scores:[]}];attempts=2;round=0;cur=0;state="idle";showReady();}
+function newRun(){blocks=[{x:(W-150)/2,w:150,c:0}];level=0;perfects=0;cam=0;camT=0;pieces=[];spawn();$("score").textContent="0";$("perf").textContent="0";$("who").textContent=players[cur].name;state="play";}
+function spawn(){var top=blocks[blocks.length-1],sp=Math.min(2.4+level*.14,7.2);mover={x:0,w:top.w,dir:1,sp:sp,c:(level+1)%COLORS.length};if(level%2){mover.x=W-mover.w;mover.dir=-1;}}
+function topY(i){return GROUND-(i+1)*BH+cam}
+function drop(){
+  if(state!=="play")return;
+  var top=blocks[blocks.length-1],l=Math.max(mover.x,top.x),r=Math.min(mover.x+mover.w,top.x+top.w),ov=r-l;
+  if(ov<=1){pieces.push({x:mover.x,y:topY(level+1),w:mover.w,vy:0,c:mover.c});endRun();return;}
+  if(Math.abs(mover.x-top.x)<7){blocks.push({x:top.x,w:top.w,c:mover.c});perfects++;shake=5;}
+  else{blocks.push({x:l,w:ov,c:mover.c});var cutW=mover.w-ov;if(cutW>0){pieces.push({x:mover.x<top.x?mover.x:r,y:topY(level+1),w:cutW,vy:0,c:mover.c});}}
+  level++;camT=Math.max(0,(level-9)*BH);$("score").textContent=level;$("perf").textContent=perfects;spawn();
+}
+function endRun(){
+  state="dead";var p=players[cur];p.scores.push(level);
+  setTimeout(function(){show("s-after");$("a-name").textContent=p.name;$("a-score").textContent=level+" 🍪";$("a-msg").textContent=level>=20?"Unfassbar hoher Turm!":level>=12?"Richtig stark!":level>=6?"Solide gebaut.":"Da geht noch mehr...";},900);
+}
+function nextTurn(){
+  if(cur===0){cur=1;showReady();return;}
+  round++;cur=0;
+  if(round>=attempts){
+    var b0=Math.max.apply(null,players[0].scores),b1=Math.max.apply(null,players[1].scores);
+    if(b0===b1){attempts++;showReady(true);return;}
+    turmFinish();return;
+  }
+  showReady();
+}
+function showReady(tie){
+  var p=players[cur];
+  $("r-round").textContent=tie?"STECHEN! Gleichstand":"Runde 1 · Versuch "+(p.scores.length+1)+" von "+attempts;
+  $("r-name").textContent=p.name+" ist dran";
+  $("r-info").textContent=(cur===0&&round===0)?"Tippe auf den Bildschirm, wenn das Plätzchen genau über dem Turm ist. Je genauer, desto besser. Der beste Versuch zählt.":"Der beste Versuch zählt.";
+  show("s-ready");
+}
+function turmFinish(){
+  state="idle";
+  var b0=Math.max.apply(null,players[0].scores),b1=Math.max.apply(null,players[1].scores),w=b0>b1?0:1;
+  turmW=w;$("f-title").textContent=players[w].name+" gewinnt!";
+  var h="<tr><th></th><th>Versuche</th><th>Beste</th></tr>";
+  players.forEach(function(p,i){h+="<tr class='"+(i===w?"win":"")+"'><td>"+esc(p.name)+"</td><td>"+p.scores.join(" / ")+"</td><td>"+(i?b1:b0)+"</td></tr>";});
+  $("f-table").innerHTML=h;show("s-final");
+}
+$("go").onclick=function(){show(null);newRun();};
+$("next").onclick=nextTurn;
+$("again").onclick=function(){G.w[0]=turmW;hub();};
+cv.addEventListener("pointerdown",function(e){e.preventDefault();drop();});
+window.addEventListener("keydown",function(e){if(e.code==="Space"&&state==="play"){e.preventDefault();drop();}});
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function cookie(x,y,w,ci){var c=COLORS[ci];rr(x,y,w,BH-2,9);ctx.fillStyle=c[0];ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=c[1];ctx.stroke();ctx.fillStyle=ci===3?"#d7263d":"#fff";var n=Math.max(1,Math.floor(w/26));for(var i=0;i<n;i++){ctx.beginPath();ctx.arc(x+w*(i+.5)/n,y+(BH-2)/2,2.6,0,6.3);ctx.fill();}}
+function frame(t){
+  var dt=Math.min((t-last)/1000||0,.05);last=t;
+  var d=cv.width/W,vh=cv.height/d;
+  ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,W,vh);
+  ctx.save();ctx.translate(0,(vh-H)/2);
+  if(shake>0){ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);shake=Math.max(0,shake-dt*30);}
+  ctx.fillStyle="#fff";
+  stars.forEach(function(s){ctx.globalAlpha=.5;ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,6.3);ctx.fill();});
+  ctx.globalAlpha=.9;
+  flakes.forEach(function(f){f.y+=f.v*dt;f.x+=Math.sin(t/900+f.d)*.3;if(f.y>H){f.y=-4;f.x=Math.random()*W}ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,6.3);ctx.fill();});
+  ctx.globalAlpha=1;
+  if(state==="play"||state==="dead"){
+    cam+=(camT-cam)*Math.min(1,dt*6);
+    var gy=GROUND+cam;
+    ctx.fillStyle="#f4f7fb";ctx.fillRect(-10,gy,W+20,200);ctx.fillStyle="#cfd9e8";ctx.fillRect(-10,gy,W+20,6);
+    blocks.forEach(function(b,i){cookie(b.x,GROUND-(i+1)*BH+cam,b.w,b.c)});
+    if(state==="play"){
+      mover.x+=mover.dir*mover.sp*dt*60;
+      if(mover.x<0){mover.x=0;mover.dir=1}
+      if(mover.x+mover.w>W){mover.x=W-mover.w;mover.dir=-1}
+      cookie(mover.x,GROUND-(level+2)*BH+cam-14,mover.w,mover.c);
+      var tb=blocks[blocks.length-1];ctx.globalAlpha=.18;ctx.fillStyle="#fff";ctx.fillRect(tb.x,0,tb.w,H);ctx.globalAlpha=1;
+    }
+    pieces.forEach(function(p){p.vy+=900*dt;p.y+=p.vy*dt;ctx.globalAlpha=Math.max(0,1-p.vy/900);rr(p.x,p.y,p.w,BH-2,9);ctx.fillStyle=COLORS[p.c][0];ctx.fill();ctx.globalAlpha=1;});
+    pieces=pieces.filter(function(p){return p.y<vh+80});
+  }else{
+    for(var i=0;i<5;i++){cookie(W/2-60+((i%2)?6:-6),GROUND-(i+1)*BH,120-i*8,i%4)}
+  }
+  ctx.restore();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* ---------- Runde 2: Songtext-Stille-Post ---------- */
+var LANGS=["Finnisch","Ungarisch","Isländisch","Türkisch","Swahili","Walisisch","Tschechisch","Indonesisch","Rumänisch","Japanisch"];
+var CAP={s:null,d:null};
+var R2=null;
+function capInit(){
+  if(!window.claude||!window.claude.use)return;
+  window.claude.use("sample").then(function(x){CAP.s=x||null}).catch(function(){});
+  window.claude.use("dictation").then(function(d){
+    if(!d)return;CAP.d=d;
+    d.onPartial(function(x){if(R2&&R2.step===1)setHeard((R2.fin?R2.fin+" ":"")+x.text)});
+    d.onFinal(function(x){if(!R2)return;R2.fin=(R2.fin?R2.fin+" ":"")+x.text;setHeard(R2.fin)});
+    d.onState(function(x){if(!R2)return;R2.listening=(x.state==="listening");var b=$("mic");if(b)b.textContent=R2.listening?"⏹ Fertig gesprochen":"🎤 Vorlesen starten"});
+  }).catch(function(){});
+}
+capInit();
+function setHeard(t){if(!R2)return;R2.heard=t;var e=$("heard");if(e)e.textContent=t||"…";}
+var SONGS_DEF="Familie zuerst – Gzuz | Lifestyle, ich leiste den Meineid, Familie zuerst, dann kommt Freiheit. \nMogli – KC Rebell | Ich wurde wie Mogli in 'nem Dschungel groß, doch nicht mit Löwen, sondern mit Hyänen \nPapaoutai – Stromae | Où t'es, papaoutai? Où Papaoutai. Où t'es? Où t'es? \nBrusthaare – Plusmacher | Guck an wie ich elegant Kush paffe, ein echter Mann strägt Schusswaffe \nAlles oder Nichts – SSIO | Mach Platz und sag - Pass nur durch Türen schräg reingetragen wie ein Bett \nEndlich Nichtschwimmer – Dendemann | Ich schwimmte, schwamm und schwomm, Endlich bin ich angekomm'n \nSchwung in die Kiste – Orsons | Eure Beats haben Bass, unsere Beats haben besser. Hey, jetzt bring ma' wieder - Schwung, Kiste, Kiste, Schwung \nDicks sucken – Trailerpark | Die Leute gucken komisch, wenn ich sucke ohne viel Bedenkzeit. Ein kleiner Dick für mich, aber ein großer für die Menschheit";
+function r2Cfg(msg){
+  var v=val("ta1",SONGS_DEF);
+  render('<h2>Runde 2<br>Songtext-Stille-Post</h2><p>Eine Songzeile wird in eine zufällige Sprache übersetzt. Der Spieler liest sie laut vor, die Spracherkennung macht daraus Text, der wieder ins Deutsche übersetzt wird. Dann muss er den Song erraten.</p><p class="tag">Die 8 Songs stehen schon da. Füge hinter dem Strich je eine kurze Textzeile ein, die du selbst auswählst. Nur Songs mit Textzeile werden gespielt. Deine Eingabe wird in diesem Browser gespeichert. Der Titel bleibt bis zur Auflösung verdeckt.</p><label>Songs (Format: Titel – Künstler | Textzeile)<textarea id="ta1" rows="10">'+esc(v)+'</textarea></label><div id="msg" class="tag">'+esc(msg||"")+'</div><button class="g" data-act="r2Go">Los geht\'s</button><button class="sm ghost" data-act="hub">Zurück</button>');
+}
+$("s-g").addEventListener("input",function(e){if(e.target&&KEYS[e.target.id]){try{localStorage.setItem(KEYS[e.target.id],e.target.value)}catch(x){}}});
+A.r2Go=function(){
+  var songs=shuffle(splitLines(val("ta1",SONGS_DEF)).map(function(l){var k=l.indexOf("|");if(k<0)return null;var t=l.slice(0,k).trim(),z=l.slice(k+1).trim();return(t&&z)?{t:t,z:z}:null}).filter(Boolean)).slice(0,8);
+  if(songs.length<2){r2Cfg("Bitte bei mindestens 2 Songs eine Textzeile hinter dem Strich eintragen.");return;}
+  R2={q:songs,i:0,s:[0,0],step:0,lang:"",tr:"",heard:"",fin:"",back:"",rev:false,listening:false,tm:null,t:30,err:""};
+  r2Show();
+};
+function r2Head(){return '<div class="tag">Song '+(R2.i+1)+' von '+R2.q.length+'</div>'+sb(R2.s[0],R2.s[1]);}
+function r2Show(){
+  var who=G.names[R2.i%2],h=r2Head();
+  if(R2.step===0){
+    h+='<h2>'+esc(who)+' ist dran</h2><p>Gleich kommt eine Songzeile in einer Fremdsprache. Lies sie laut vor, so gut es geht.</p>';
+    if(R2.err)h+='<p class="bad" style="font-size:15px">'+esc(R2.err)+'</p>';
+    if(CAP.s)h+='<button class="g" data-act="r2Tr">Zufällige Sprache + Übersetzung</button>';
+    else h+='<p class="tag">Die Claude-Übersetzung ist hier nicht verfügbar. Wähle eine Sprache, übersetze die Zeile selbst (zum Beispiel mit Google Übersetzer) und trage sie ein.</p><div class="pill" id="lg">'+esc(R2.lang||"Sprache offen")+'</div><button class="sm" data-act="r2Lang">Sprache auslosen</button><label>Fremdsprachiger Text<textarea id="man" rows="3"></textarea></label><button class="g" data-act="r2Man">Weiter</button>';
+  }else if(R2.step===1){
+    h+='<div class="pill">Sprache: '+esc(R2.lang)+'</div><p>'+esc(who)+', lies das laut vor:</p><div class="row" style="justify-content:center"><b style="font-size:22px;line-height:1.3">'+esc(R2.tr)+'</b></div>';
+    if(CAP.d)h+='<button class="sm" id="mic" data-act="r2Mic">'+(R2.listening?"⏹ Fertig gesprochen":"🎤 Vorlesen starten")+'</button><div class="row" style="width:100%"><div class="rt" id="heard">'+esc(R2.heard||"…")+'</div></div>';
+    else h+='<p class="tag">Spracheingabe ist hier nicht verfügbar (sie läuft in Chrome oder der Desktop-App). Tippe ein, was die Spracherkennung wohl verstanden hätte.</p><textarea id="heardIn" rows="3" placeholder="So klang es...">'+esc(R2.heard)+'</textarea>';
+    h+='<div id="msg" class="tag"></div><button class="g" data-act="r2Back">Zurück ins Deutsche übersetzen</button>';
+  }else if(R2.step===2){
+    h+='<div class="pill">Gehört: '+esc(R2.heard)+'</div><p>Und auf Deutsch heißt das:</p><div class="row" style="justify-content:center"><b style="font-size:22px;line-height:1.3">'+esc(R2.back)+'</b></div>'
+     +'<p>'+esc(who)+', welcher Song ist das?</p><div class="big" id="tm" style="font-size:48px">'+R2.t+'</div><button class="sm" data-act="r2Timer">Timer 30 s starten</button>';
+    if(R2.rev)h+='<p class="win">'+esc(R2.q[R2.i].t)+'</p><p class="tag">Original: '+esc(R2.q[R2.i].z)+'</p><button class="g" data-act="r2Aw" data-arg="1">Richtig, +1 für '+esc(who)+'</button><button class="ghost" data-act="r2Aw" data-arg="0">Leider falsch</button>';
+    else h+='<button class="g" data-act="r2Rev">Auflösen</button>';
+  }
+  render(h);
+}
+function pickLang(){var o=LANGS.filter(function(l){return l!==R2.lang});return o[Math.floor(Math.random()*o.length)];}
+A.r2Lang=function(){R2.lang=pickLang();var e=$("lg");if(e)e.textContent=R2.lang;};
+A.r2Man=function(){var v=($("man").value||"").trim();if(!R2.lang)R2.lang=pickLang();if(!v){R2.err="Bitte den übersetzten Text eintragen.";r2Show();return;}R2.err="";R2.tr=v;R2.step=1;R2.heard="";R2.fin="";r2Show();};
+A.r2Tr=function(){
+  R2.lang=pickLang();R2.err="";render(r2Head()+'<h2>Übersetze ins '+esc(R2.lang)+' …</h2>');
+  var q=R2.q[R2.i];
+  CAP.s("Übersetze die folgende Songzeile in die Sprache "+R2.lang+". Verwende ausschließlich lateinische Buchstaben (bei Sprachen mit anderer Schrift in Umschrift, zum Beispiel Romaji). Gib nur die Übersetzung aus, ohne Anführungszeichen, Erklärungen oder Songtitel.\n\nZeile: "+q.z)
+   .then(function(r){var t=(r.text||"").trim();if(!t)throw new Error("leer");R2.tr=t;R2.step=1;R2.heard="";R2.fin="";r2Show();})
+   .catch(function(){R2.err="Die Übersetzung hat nicht geklappt. Versuch es nochmal oder tausche den Song aus.";R2.step=0;r2Show();});
+};
+A.r2Mic=function(){
+  if(!CAP.d)return;
+  if(R2.listening){CAP.d.stop().catch(function(){});return;}
+  R2.fin="";R2.heard="";setHeard("");
+  CAP.d.start().catch(function(e){var m=$("msg");if(m)m.textContent="Das Mikrofon ist nicht freigegeben. Tippe stattdessen unten ein, was verstanden wurde.";});
+};
+A.r2Back=function(){
+  var heard=CAP.d?(R2.heard||""):($("heardIn")?$("heardIn").value:"");
+  heard=heard.trim();
+  if(!heard){$("msg").textContent="Es wurde noch nichts aufgenommen.";return;}
+  R2.heard=heard;
+  var go=function(t){R2.back=t;R2.step=2;R2.rev=false;R2.t=30;r2Show();};
+  if(!CAP.s){render(r2Head()+'<h2>Zurück ins Deutsche</h2><p>Übersetze diesen Text selbst ins Deutsche und trage das Ergebnis ein:</p><div class="pill">'+esc(heard)+'</div><label>Deutsche Fassung<textarea id="manb" rows="3"></textarea></label><button class="g" data-act="r2ManB">Weiter</button>');return;}
+  render(r2Head()+'<h2>Zurück ins Deutsche …</h2>');
+  CAP.s("Der folgende Text wurde von einer Spracherkennung aufgenommen, als jemand eine Zeile in der Sprache "+R2.lang+" laut vorgelesen hat. Die Aussprache war vermutlich schlecht, der Text kann unvollständig oder verhunzt sein. Übersetze ihn so gut wie möglich ins Deutsche, auch wenn das Ergebnis lustig wird. Rate nicht, aus welchem Lied er stammt, und nenne keine Songtitel. Gib nur die deutsche Übersetzung aus.\n\nText: "+heard)
+   .then(function(r){var t=(r.text||"").trim();if(!t)throw new Error("leer");go(t);})
+   .catch(function(){R2.step=1;R2.err="";render(r2Head()+'<p class="bad" style="font-size:15px">Die Rückübersetzung hat nicht geklappt.</p><button class="g" data-act="r2Back2">Nochmal versuchen</button>');});
+};
+A.r2Back2=function(){R2.step=1;r2Show();};
+A.r2ManB=function(){var v=($("manb").value||"").trim();if(!v)return;R2.back=v;R2.step=2;R2.rev=false;R2.t=30;r2Show();};
+A.r2Timer=function(){
+  clearInterval(R2.tm);var n=30;R2.t=n;var e0=$("tm");if(e0)e0.textContent=n;
+  R2.tm=setInterval(function(){n--;R2.t=Math.max(n,0);var e=$("tm");if(e)e.textContent=n>0?n:"⏰";if(n<=0){clearInterval(R2.tm);try{if(navigator.vibrate)navigator.vibrate(300)}catch(x){}}},1000);
+};
+A.r2Rev=function(){clearInterval(R2.tm);R2.rev=true;r2Show();};
+A.r2Aw=function(a){
+  clearInterval(R2.tm);if(a==="1")R2.s[R2.i%2]++;
+  R2.i++;R2.step=0;R2.rev=false;R2.lang="";R2.err="";
+  if(R2.i>=R2.q.length)endScreen(1,R2.s,"","Songtext-Stille-Post");else r2Show();
+};
+
+/* ---------- Preis-Engine (Runde 3 und Kurs-Schätzen) ---------- */
+var P;
+function priceGame(items,done,title){P={it:shuffle(items),i:0,pts:[0,0],g:[null,null],st:0,done:done,title:title,last:null};pStep();}
+function pOrder(){var f=P.i%2;return[f,1-f];}
+function pStep(){
+  var it=P.it[P.i],o=pOrder();
+  var h='<div class="tag">'+esc(P.title)+' · '+(P.i+1)+' von '+P.it.length+'</div>'+sb(P.pts[0],P.pts[1])+'<h2>'+esc(it.n)+'</h2>';
+  if(P.st<2){
+    h+='<p><b>'+esc(G.names[o[P.st]])+'</b> tippt, die anderen schauen weg:</p><input id="gin" inputmode="decimal" placeholder="Preis in Euro" autocomplete="off"><div id="msg" class="tag"></div><button class="g" data-act="pTip">Tipp abgeben</button>';
+  }else{
+    var L=P.last;
+    h+='<div class="big" style="font-size:44px">'+fmt(it.p)+'</div>';
+    [0,1].forEach(function(k){h+='<div class="row"><div class="rt"><b>'+esc(G.names[k])+'</b><span class="tag">Tipp '+fmt(P.g[k])+' · Abstand '+fmt(Math.abs(P.g[k]-it.p))+'</span></div><div class="pill">+'+L[k]+(L[k]===2?" Volltreffer":"")+'</div></div>';});
+    h+='<button data-act="pNext">'+(P.i+1>=P.it.length?"Zum Ergebnis":"Weiter")+'</button>';
+  }
+  render(h);
+  var e=$("gin");if(e)e.focus();
+}
+A.pTip=function(){
+  var v=parseNum($("gin").value),o=pOrder();
+  if(!isFinite(v)||v<0){$("msg").textContent="Bitte eine Zahl eingeben.";return;}
+  P.g[o[P.st]]=v;P.st++;
+  if(P.st===2){
+    var p=P.it[P.i].p,d=[Math.abs(P.g[0]-p),Math.abs(P.g[1]-p)],pts=[0,0];
+    for(var k=0;k<2;k++){if(d[k]<=d[1-k])pts[k]=1;if(d[k]/p<=0.05)pts[k]+=1;}
+    P.pts[0]+=pts[0];P.pts[1]+=pts[1];P.last=pts;
+  }
+  pStep();
+};
+A.pNext=function(){P.i++;P.st=0;P.g=[null,null];if(P.i>=P.it.length)P.done(P.pts);else pStep();};
+
+/* ---------- Runde 3: Der Preis ist heiß ---------- */
+var PRICE_DEF="Sido – „Frieden“ als weiße 2LP (Saturn) | 39.99\nRum-Tasting-Set, 12 Röhrchen in der Holzkiste | 155.95\nDER AKTIONÄR, Digital-Jahresabo | 395\nKönig der Löwen, Ticket Premium Erste Reihe (ein Termin) | 224.49\nRolex Submariner Date, Neupreis (ca.) | 11000\nPorsche 911 Carrera, Neupreis (ca.) | 135000";
+function preisCfg(msg){
+  render('<h2>Runde 3<br>Der Preis ist heiß</h2><p>Beide tippen den Preis, wer näher dran liegt, bekommt 1 Punkt. Liegt jemand innerhalb von 5 %, gibt es einen Extrapunkt. Eine Zeile pro Artikel im Format „Name | Preis“. Schreib Zahlen ohne Tausenderpunkt, zum Beispiel 11000. Die Preise sind Richtwerte, bitte vor der Show prüfen.</p><label>Artikel<textarea id="ta3" rows="9">'+esc(val("ta3",PRICE_DEF))+'</textarea></label><div id="msg" class="tag">'+esc(msg||"")+'</div><button class="g" data-act="preisGo">Los geht\'s</button><button class="sm ghost" data-act="hub">Zurück</button>');
+}
+A.preisGo=function(){
+  var items=parseItems(val("ta3",PRICE_DEF));
+  if(items.length<2){preisCfg("Bitte mindestens 2 Artikel im Format „Name | Preis“ eintragen.");return;}
+  priceGame(items,function(pts){endScreen(2,pts,"","Der Preis ist heiß");},"Der Preis ist heiß");
+};
+
+/* ---------- Runde 5: Börsen-Duell ---------- */
+var QZ=[
+{q:"Was bedeutet es, eine Aktie „short“ zu handeln?",o:["Auf fallende Kurse setzen","Sie nur für wenige Minuten halten","Mit besonders wenig Geld handeln"],e:"Short-Positionen gewinnen, wenn der Kurs fällt.",p:1},
+{q:"Was macht eine Stop-Loss-Order?",o:["Sie verkauft automatisch, wenn ein festgelegter Kurs unterschritten wird","Sie kauft automatisch nach, wenn der Kurs fällt","Sie stoppt den Handel bis zum nächsten Tag"],e:"Sie begrenzt den Verlust, wenn der Kurs gegen dich läuft.",p:1},
+{q:"Was ist ein Margin Call?",o:["Der Broker verlangt zusätzliche Sicherheiten, weil Verluste die Einlage aufzehren","Eine Gebühr für Orders am Wochenende","Ein Anruf, wenn eine Aktie ein Rekordhoch erreicht"],e:"Bei gehebelten Positionen muss Geld nachgeschossen werden, sonst wird geschlossen.",p:1},
+{q:"Was ist der Spread?",o:["Der Unterschied zwischen Kaufkurs (Ask) und Verkaufskurs (Bid)","Die Verteilung des Depots auf viele Aktien","Der Aufschlag auf die Dividende"],e:"Der Spread ist ein versteckter Kostenfaktor bei jedem Trade.",p:1},
+{q:"Rechenfrage: Einsatz 1.000 €, Hebel 10. Die Aktie steigt um 2 %. Wie hoch ist dein Gewinn (vereinfacht, ohne Gebühren)?",o:["200 €","20 €","2.000 €"],e:"2 % mal Hebel 10 sind 20 %, auf 1.000 € also 200 €.",p:2},
+{q:"Rechenfrage: Hebel 5. Die Aktie fällt um 20 %. Was passiert (vereinfacht, ohne Gebühren)?",o:["Totalverlust des Einsatzes","Verlust von 20 %","Verlust von 50 %"],e:"5 mal 20 % sind 100 %: Der Einsatz ist weg. Genau deshalb sind Hebel riskant.",p:2},
+{q:"Was ist ein Drawdown?",o:["Der Rückgang vom letzten Höchststand bis zum Tief","Eine Auszahlung vom Depot aufs Konto","Eine Order, die erst am nächsten Tag ausgeführt wird"],e:"Der maximale Drawdown zeigt, wie tief ein Depot zwischenzeitlich gefallen ist.",p:1},
+{q:"Was bedeutet ein Bullenmarkt?",o:["Steigende Kurse über längere Zeit","Fallende Kurse über längere Zeit","Ein Markt ohne Handelsvolumen"],e:"Bulle = Aufwärts, Bär = Abwärts.",p:1},
+{q:"Was ist das CRV (Chance-Risiko-Verhältnis)?",o:["Das Verhältnis von möglichem Gewinn zu möglichem Verlust eines Trades","Die Rate, mit der ein Kurs schwankt","Das Verhältnis von Kosten zu Rendite eines Fonds"],e:"Bei einem CRV von 3:1 ist der mögliche Gewinn dreimal so groß wie das Risiko.",p:1},
+{q:"Was ist eine Call-Option?",o:["Das Recht, einen Basiswert zu einem festen Preis zu kaufen","Die Pflicht, ein Wertpapier zu verkaufen","Eine Wette auf fallende Kurse"],e:"Der Käufer darf kaufen, muss aber nicht.",p:1}
+];
+var B;
+function boerseCfg(msg){
+  render('<h2>Runde 4<br>Börsen-Duell</h2><p>10 Fragen, abwechselnd. Normale Fragen zählen 1 Punkt, Rechenfragen 2 Punkte. Optional kommt danach „Kurse schätzen“ dazu.</p><label>Optional: Kurse schätzen, eine Zeile pro Wert im Format „Name | aktueller Kurs“. Bitte am Showtag aktuelle Werte eintragen.<textarea id="ta4" rows="4" placeholder="Beispiel: Name der Aktie | aktueller Kurs in Euro">'+esc(val("ta4",""))+'</textarea></label><div id="msg" class="tag">'+esc(msg||"")+'</div><button class="g" data-act="boerseGo">Los geht\'s</button><button class="sm ghost" data-act="hub">Zurück</button>');
+}
+A.boerseGo=function(){B={k:parseItems(val("ta4","")),i:0,pts:[0,0],cur:null};qShow();};
+function qShow(){
+  var q=QZ[B.i],who=B.i%2,idx=shuffle([0,1,2]);B.cur={q:q,who:who};
+  var h='<div class="tag">Frage '+(B.i+1)+' von '+QZ.length+'</div>'+sb(B.pts[0],B.pts[1])+'<h2 style="font-size:20px">'+esc(q.q)+'</h2><p>Dran: <b>'+esc(G.names[who])+'</b> · '+q.p+(q.p>1?" Punkte":" Punkt")+'</p>';
+  idx.forEach(function(k){h+='<button class="opt" data-act="qAns" data-arg="'+k+'">'+esc(q.o[k])+'</button>';});
+  render(h);
+}
+A.qAns=function(k){
+  var c=B.cur,ok=(+k===0);if(ok)B.pts[c.who]+=c.q.p;
+  render('<div class="tag">Frage '+(B.i+1)+' von '+QZ.length+'</div>'+sb(B.pts[0],B.pts[1])+(ok?'<p class="win">Richtig! +'+c.q.p+'</p>':'<p class="bad">Leider falsch.</p>')+'<p>Richtig wäre: <b>'+esc(c.q.o[0])+'</b></p><p class="tag">'+esc(c.q.e)+'</p><button data-act="qNext">Weiter</button>');
+};
+A.qNext=function(){
+  B.i++;
+  if(B.i>=QZ.length){
+    if(B.k.length)priceGame(B.k,function(p){B.pts[0]+=p[0];B.pts[1]+=p[1];endScreen(3,B.pts,"","Börsen-Duell");},"Kurse schätzen");
+    else endScreen(3,B.pts,"","Börsen-Duell");
+  }else qShow();
+};
+
+/* ---------- Runde 6: Familien-Duell (Finale) ---------- */
+var FAM_DEF="Nennt etwas, das Mike nie ohne sich aus dem Haus geht | Handy=35; Uhr=25; Portemonnaie=20; Schlüssel=12; AirPods=8\nWas macht Mike am liebsten in seiner Freizeit? | Sport=35; Zocken=20; Musik hören=18; Börse checken=15; Mit dem Hund raus=12\nWas darf an Weihnachten bei uns nicht fehlen? | Geschenke=30; Plätzchen=25; Tannenbaum=22; Glühwein=13; Weihnachtslieder=10\nNennt eine Automarke, die Mike super findet | Porsche=40; Mercedes=35; BMW=12; Audi=8; Ferrari=5";
+var F;
+function famCfg(msg){
+  render('<h2>Finale<br>Familien-Duell</h2><p>Wie im Fernsehen: Die Familie wurde vorab befragt, die Antworten mit Punkten stehen hier. Format pro Zeile: „Frage | Antwort=Punkte; Antwort=Punkte“. Die Beispiele sind Platzhalter, ersetze sie durch die echten Antworten deiner Familie. Die letzte Frage zählt doppelt.</p><label>Fragen<textarea id="ta5" rows="10">'+esc(val("ta5",FAM_DEF))+'</textarea></label><div id="msg" class="tag">'+esc(msg||"")+'</div><button class="g" data-act="famGo">Los geht\'s</button><button class="sm ghost" data-act="hub">Zurück</button>');
+}
+A.famGo=function(){
+  var txt5=val("ta5",FAM_DEF);
+  var qs=splitLines(txt5).map(function(l){
+    var k=l.indexOf("|");if(k<0)return null;
+    var q=l.slice(0,k).trim();
+    var a=l.slice(k+1).split(";").map(function(x){var m=x.split("="),p=parseInt(m[m.length-1],10),t=m.slice(0,-1).join("=").trim();return(t&&isFinite(p))?{t:t,p:p}:null}).filter(Boolean).sort(function(x,y){return y.p-x.p});
+    return(q&&a.length>=3)?{q:q,a:a}:null;
+  }).filter(Boolean);
+  if(qs.length<2){famCfg("Bitte mindestens 2 Fragen mit je 3 Antworten eintragen.");return;}
+  F={qs:qs,i:0,pts:[0,0],rev:[],st:[0,0],turn:0,over:false,sample:(txt5.trim()===FAM_DEF.trim())};famQ();
+};
+function famQ(){F.rev=[];F.st=[0,0];F.turn=F.i%2;F.over=false;famShow();}
+function famMul(){return F.i===F.qs.length-1?2:1;}
+function famShow(){
+  var q=F.qs[F.i];
+  var h='<div class="tag">Frage '+(F.i+1)+' von '+F.qs.length+(famMul()>1?" · Punkte x2":"")+(F.sample?" · Beispiel-Antworten":"")+'</div>'+sb(F.pts[0],F.pts[1])+'<h2 style="font-size:20px">'+esc(q.q)+'</h2>';
+  h+='<div class="pill">'+esc(G.names[0])+' '+"✗".repeat(F.st[0])+' · '+esc(G.names[1])+' '+"✗".repeat(F.st[1])+'</div>';
+  q.a.forEach(function(a,k){
+    if(F.rev[k])h+='<div class="row"><div class="rn">'+(k+1)+'</div><div class="rt"><b>'+esc(a.t)+'</b></div><div class="pill">'+a.p+'</div></div>';
+    else if(F.over)h+='<div class="row" style="opacity:.45"><div class="rn">'+(k+1)+'</div><div class="rt">'+esc(a.t)+'</div><div class="pill">'+a.p+'</div></div>';
+    else h+='<button class="opt" data-act="famRev" data-arg="'+k+'" style="text-align:center">'+(k+1)+'</button>';
+  });
+  if(F.over){h+='<button class="g" data-act="famNext">'+(F.i+1>=F.qs.length?"Zum Ergebnis":"Nächste Frage")+'</button>';}
+  else{h+='<p>Dran: <b>'+esc(G.names[F.turn])+'</b>. Tippe die Zahl, die zur genannten Antwort passt. Wer zwei Fehler hat, ist raus.</p><button class="sm" data-act="famStrike">Falsch ✗</button>';}
+  render(h);
+}
+function famCheck(){
+  var q=F.qs[F.i],all=q.a.every(function(a,k){return F.rev[k]});
+  if(all||(F.st[0]>=2&&F.st[1]>=2))F.over=true;
+  else{var o=1-F.turn;if(F.st[o]<2)F.turn=o;}
+  famShow();
+}
+A.famRev=function(k){k=+k;F.rev[k]=true;F.pts[F.turn]+=F.qs[F.i].a[k].p*famMul();famCheck();};
+A.famStrike=function(){F.st[F.turn]++;famCheck();};
+A.famNext=function(){F.i++;if(F.i>=F.qs.length)endScreen(4,F.pts,"","Finale: Familien-Duell");else famQ();};
+})();
+</script>
+</body>
+</html>
