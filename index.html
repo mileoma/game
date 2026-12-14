@@ -356,9 +356,9 @@ A.pTip=function(){
 A.pNext=function(){P.i++;P.st=0;P.g=[null,null];if(P.i>=P.it.length)P.done(P.pts);else pStep();};
 
 /* ---------- Runde 3: Der Preis ist heiß ---------- */
-var PRICE_DEF="Sido – „Frieden“ als weiße 2LP (Saturn) | 39.99\nRum-Tasting-Set, 12 Röhrchen in der Holzkiste | 155.95\nDER AKTIONÄR, Digital-Jahresabo | 395\nKönig der Löwen, Ticket Premium Erste Reihe (ein Termin) | 224.49\nRolex Submariner Date, Neupreis (ca.) | 11000\nPorsche 911 Carrera, Neupreis (ca.) | 135000";
+var PRICE_DEF="Apple Vision Pro (1 TB Version) | ca. 4.499 €\nRimowa Original Cabin (Aluminium-Handgepäck) | ca. 1.150 €\nHermès Birkin 30 (Togo-Leder) | ca. 9.600 € – 10.500 €\nLEGO Star Wars Millennium Falcon (75192) | ca. 849,99 €\nRolex Submariner Date, Neupreis (ca.) | ca. 10.550 €\nPorsche 911 Carrera, Neupreis (ca.) | ca. 135.000 €";
 function preisCfg(msg){
-  render('<h2>Runde 3<br>Der Preis ist heiß</h2><p>Beide tippen den Preis, wer näher dran liegt, bekommt 1 Punkt. Liegt jemand innerhalb von 5 %, gibt es einen Extrapunkt. Eine Zeile pro Artikel im Format „Name | Preis“. Schreib Zahlen ohne Tausenderpunkt, zum Beispiel 11000. Die Preise sind Richtwerte, bitte vor der Show prüfen.</p><label>Artikel<textarea id="ta3" rows="9">'+esc(val("ta3",PRICE_DEF))+'</textarea></label><div id="msg" class="tag">'+esc(msg||"")+'</div><button class="g" data-act="preisGo">Los geht\'s</button><button class="sm ghost" data-act="hub">Zurück</button>');
+  render('<h2>Runde 3<br>Der Preis ist heiß</h2><p>Beide tippen den Preis, wer näher dran liegt, bekommt 1 Punkt. Liegt jemand innerhalb von 5 %, gibt es einen Extrapunkt.</p><label>Artikel<textarea id="ta3" rows="9">'+esc(val("ta3",PRICE_DEF))+'</textarea></label><div id="msg" class="tag">'+esc(msg||"")+'</div><button class="g" data-act="preisGo">Los geht\'s</button><button class="sm ghost" data-act="hub">Zurück</button>');
 }
 A.preisGo=function(){
   var items=parseItems(val("ta3",PRICE_DEF));
